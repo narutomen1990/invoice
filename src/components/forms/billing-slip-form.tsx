@@ -125,12 +125,15 @@ export function BillingSlipForm({
   customers,
   products,
   previewDocNo,
+  backHref = "/receipts",
 }: {
   mode: "new" | "edit";
   initial: BillingSlipFormInitial;
   customers: Customer[];
   products: Product[];
   previewDocNo?: string;
+  /** where to go after saving (e.g. "/billing" when opened from the ใบแจ้งหนี้ list) */
+  backHref?: string;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -356,7 +359,7 @@ export function BillingSlipForm({
         return;
       }
       setSavedToast("บันทึกเรียบร้อยแล้ว");
-      setTimeout(() => router.push("/receipts"), 600);
+      setTimeout(() => router.push(backHref), 600);
     });
   }
 

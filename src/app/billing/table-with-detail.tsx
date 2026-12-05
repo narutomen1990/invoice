@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Trash2, Printer, FilePlus2 } from "lucide-react";
+import { Trash2, Printer, FilePlus2, Pencil } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatMoney } from "@/lib/thai/number";
 import { formatThaiDateShort } from "@/lib/thai/date";
@@ -83,6 +83,8 @@ export function BillingTableWithDetail({
   const [printOpen, setPrintOpen] = useState(false);
   const selected = rows.find((r) => r.id === selectedId) ?? rows[0] ?? null;
 
+  const editHref = (id: number) => `/receipts/${id}/edit?from=billing`;
+
   function handleDelete() {
     if (!selected) return;
     if (
@@ -115,6 +117,21 @@ export function BillingTableWithDetail({
       {(topActions || rows.length > 0) && (
         <div className="flex items-center gap-2">
           {topActions}
+          <Link
+            href={selected ? editHref(selected.id) : "#"}
+            aria-disabled={!selected}
+            title={
+              selected
+                ? `แก้ไขใบแจ้งหนี้ ${selected.docNo} (หรือดับเบิลคลิกที่แถว)`
+                : "เลือกแถวในตารางก่อน"
+            }
+            className={`flex items-center gap-1 rounded-md border border-sky-700 bg-gradient-to-b from-sky-500 to-sky-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition active:translate-y-px hover:from-sky-600 hover:to-sky-700 ${
+              !selected ? "pointer-events-none cursor-not-allowed opacity-50" : ""
+            }`}
+          >
+            <Pencil className="h-4 w-4" />
+            Edit แก้ไข
+          </Link>
           <Link
             href={selected ? `/invoices/new?fromBilling=${selected.id}` : "#"}
             aria-disabled={!selected}
@@ -212,7 +229,9 @@ export function BillingTableWithDetail({
                     <tr
                       key={r.id}
                       onClick={() => setSelectedId(r.id)}
-                      className={`cursor-pointer ${
+                      onDoubleClick={() => router.push(editHref(r.id))}
+                      title="ดับเบิลคลิกเพื่อแก้ไข"
+                      className={`cursor-pointer select-none ${
                         isSel ? "bg-amber-50" : "hover:bg-zinc-50"
                       }`}
                     >

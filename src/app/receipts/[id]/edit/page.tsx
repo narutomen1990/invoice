@@ -46,10 +46,14 @@ async function getBillingForEdit(id: number) {
 
 export default async function EditBillingSlipPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
 }) {
   const { id } = await params;
+  // เปิดมาจากหน้า /billing (ใบแจ้งหนี้) → กลับไปหน้านั้นหลังบันทึก/กดกลับ
+  const backHref = (await searchParams).from === "billing" ? "/billing" : "/receipts";
   const numId = parseInt(id, 10);
   if (Number.isNaN(numId)) notFound();
 
@@ -80,7 +84,7 @@ export default async function EditBillingSlipPage({
     <AppShell>
       <div className="space-y-3">
         <div className="flex items-center gap-2">
-          <Link href="/receipts">
+          <Link href={backHref}>
             <Button variant="ghost" size="sm">
               <ArrowLeft className="h-4 w-4" />
               กลับ
@@ -90,6 +94,7 @@ export default async function EditBillingSlipPage({
 
         <BillingSlipForm
           mode="edit"
+          backHref={backHref}
           customers={customers}
           products={products}
           initial={{
