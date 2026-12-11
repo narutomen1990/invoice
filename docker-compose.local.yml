@@ -1,0 +1,80 @@
+# รันในบ้าน (เครื่องจำลอง Dell OptiPlex 7070) — ไม่มี Traefik ไม่มีโดเมน
+#
+#   docker compose -f docker-compose.local.yml up -d
+#   → http://192.168.1.30:3001
+#
+# ต่างจาก docker-compose.production.yml 4 จุด:
+#   1. ไม่ผูก network traefik ภายนอก (เครื่องบ้านไม่มี) — เปิด port ตรง ๆ แทน
+#   2. ใช้ port 3001 เพราะ 3000 ถูก service-center จองไว้แล้วบนเครื่องเดียวกัน
+#   3. ชื่อ volume/container เติม -local กันปนกับของ production เผื่อวันหน้า
+#      เอาเครื่องนี้ไปรันของจริง
+#   4. เข้า network `sc-lab` ร่วมกับ service-center เพื่อให้ปุ่ม "ออกใบกำกับภาษี"
+#      ยิงข้าม container ถึงกันได้เหมือนบน VPS (service-center ตั้ง
+#      INVOICE_APP_INTERNAL_URL=http://invoice-app-local:3000)
+services:
+  invoice-db:
+    image: postgres:16-alpine
+    container_name: invoice-db-local
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: invoice_app
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: invoice_db
+      LANG: en_US.UTF-8
+      TZ: Asia/Bangkok
+    volumes:
+      - invoice_local_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U invoice_app -d invoice_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - invoice_internal
+
+  invoice-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: invoice-app:local
+    container_name: invoice-app-local
+    restart: unless-stopped
+    depends_on:
+      invoice-db:
+        condition: service_healthy
+    ports:
+      - "3001:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://invoice_app:${DB_PASSWORD}@invoice-db:5432/invoice_db
+      AUTH_SECRET: ${AUTH_SECRET}
+      AUTH_URL: ${AUTH_URL}
+      AUTH_TRUST_HOST: "true"
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
+      EXTERNAL_API_KEY: ${EXTERNAL_API_KEY}
+      TZ: Asia/Bangkok
+    volumes:
+      - invoice_local_uploads:/app/public/uploads
+      - invoice_local_backups:/app/backups
+    networks:
+      - invoice_internal
+      - sc_lab
+
+volumes:
+  invoice_local_pgdata:
+    name: invoice_local_pgdata
+  invoice_local_uploads:
+    name: invoice_local_uploads
+  invoice_local_backups:
+    name: invoice_local_backups
+
+networks:
+  invoice_internal:
+    name: invoice_internal_local
+    driver: bridge
+
+  # network กลางของเครื่องจำลอง ใช้ร่วมกับ service-center
+  # สร้างครั้งเดียวด้วย: docker network create sc-lab
+  sc_lab:
+    external: true
+    name: sc-lab
